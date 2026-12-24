@@ -22,7 +22,17 @@ struct ArchiveView: View {
                         }
                     }
                 }
+                #if os(macOS)
+                // A search field in a sheet's toolbar gets cut off.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    TextField("Search", text: $search)
+                        .textFieldStyle(.roundedBorder)
+                        .padding(12)
+                        .background(.background)
+                }
+                #else
                 .searchable(text: $search)
+                #endif
                 .navigationTitle("Archive")
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)

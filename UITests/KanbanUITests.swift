@@ -21,10 +21,10 @@ final class KanbanUITests: XCTestCase {
         // A link and to-dos.
         press(card("Plan the trip", in: app))
         let link = app.textFields["Add a link"].exists ? app.textFields["Add a link"] : app.textFields["Link"]
-        press(link)
+        focus(link, in: app)
         link.typeText("example.com/trip")
         let todo = app.textFields["Add a to-do"].exists ? app.textFields["Add a to-do"] : app.textFields["New to-do"]
-        press(todo)
+        focus(todo, in: app)
         todo.typeText("Book a train\n")
         todo.typeText("Pack\n")
         press(app.buttons["Book a train"])
@@ -70,6 +70,15 @@ final class KanbanUITests: XCTestCase {
         element.click()
         #else
         element.tap()
+        #endif
+    }
+
+    /// Presses a text field, again if the keyboard doesn't show up: slow simulators sometimes miss it.
+    @MainActor
+    private func focus(_ field: XCUIElement, in app: XCUIApplication) {
+        press(field)
+        #if os(iOS)
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 10) { field.tap() }
         #endif
     }
 
