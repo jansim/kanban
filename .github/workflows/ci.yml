@@ -67,3 +67,26 @@ jobs:
         with:
           name: screenshots-${{ matrix.platform }}
           path: build/screenshots
+
+  # The builds a release publishes, so that a tag doesn't fail for something a push could have shown.
+  release-build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [mac, ios]
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: VERSION=0.0.1 scripts/build-app.sh ${{ matrix.platform }}
+      - name: Check
+        run: |
+          if [ "${{ matrix.platform }}" = mac ]; then
+            lipo build/Kanban.app/Contents/MacOS/Kanban -verify_arch arm64 x86_64
+            codesign --verify --strict build/Kanban.app
+            test "$(plutil -extract CFBundleShortVersionString raw build/Kanban.app/Contents/Info.plist)" = 0.0.1
+          else
+            unzip -l build/Kanban.ipa | grep "Payload/Kanban.app/Kanban$"
+          fi
