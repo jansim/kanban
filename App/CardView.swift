@@ -19,6 +19,7 @@ struct DraggableCard: View {
 
     @Environment(BoardStore.self) private var store
     @Environment(Presentation.self) private var presentation
+    @Environment(\.openURL) private var openURL
     @State private var isTargeted = false
 
     var body: some View {
@@ -26,9 +27,13 @@ struct DraggableCard: View {
             if isTargeted { DropLine() }
             CardView(card: card)
                 .onTapGesture { open() }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(accessibilityLabel)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { open() }
+                .accessibilityActions {
+                    if let url = card.url { Button("Open Link") { openURL(url) } }
+                }
                 .contextMenu { menu }
                 .draggable(CardReference(id: card.id)) {
                     CardView(card: card).frame(width: 274)
@@ -40,6 +45,11 @@ struct DraggableCard: View {
             }
             return true
         } isTargeted: { isTargeted = $0 }
+    }
+
+    private var accessibilityLabel: String {
+        let title = card.title.isEmpty ? "Untitled" : card.title
+        return card.todos.isEmpty ? title : "\(title), \(card.doneCount) of \(card.todos.count) to-dos done"
     }
 
     private func open() {
@@ -82,14 +92,16 @@ struct CardView: View {
                               systemImage: isDone ? "checkmark.circle.fill" : "checklist")
                             .foregroundStyle(isDone ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                             .monospacedDigit()
-                            .accessibilityLabel("\(card.doneCount) of \(card.todos.count) to-dos done")
                     }
+                    Spacer(minLength: 0)
+                    // Off to the side, so that clicking the middle of the card opens the card.
                     if let url = card.url {
                         Link(destination: url) {
                             Label(url.host() ?? "Link", systemImage: "link").lineLimit(1)
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(.tint)
+                        .frame(maxWidth: 120, alignment: .trailing)
                     }
                 }
                 .font(.caption)

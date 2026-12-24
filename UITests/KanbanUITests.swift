@@ -37,8 +37,8 @@ final class KanbanUITests: XCTestCase {
         press(app.buttons["New Column"].firstMatch)
         let name = app.textFields["Column Name"]
         XCTAssert(name.waitForExistence(timeout: 10))
-        name.typeText(" 4\n")
-        XCTAssert(app.buttons["Add card to New Column 4"].waitForExistence(timeout: 10))
+        name.typeText("Later\n")
+        XCTAssert(app.buttons["Add card to Later"].waitForExistence(timeout: 10))
         screenshot("Column")
 
         // Archive and restore.

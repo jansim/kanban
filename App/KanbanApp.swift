@@ -57,6 +57,8 @@ final class Presentation {
         var id: Self { self }
     }
 
+    static let newColumnName = "New Column"
+
     var sheet: Sheet?
     /// The column in which a new card is being typed.
     var composingColumn: UUID?
@@ -64,7 +66,7 @@ final class Presentation {
 
     func addColumn(to store: BoardStore) {
         composingColumn = nil
-        renamingColumn = store.addColumn("New Column")
+        renamingColumn = store.addColumn(Self.newColumnName)
     }
 }
 

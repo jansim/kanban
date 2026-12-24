@@ -130,7 +130,8 @@ private struct ColumnNameField: View {
             .font(.headline)
             .textFieldStyle(.plain)
             .focused($isFocused)
-            .onAppear { name = column.name }
+            // A new column is named from scratch; it keeps its name if nothing is typed.
+            .onAppear { name = column.name == Presentation.newColumnName ? "" : column.name }
             .focusOnAppear($isFocused)
             .onSubmit(finish)
             .onChange(of: isFocused) { _, isFocused in
