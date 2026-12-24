@@ -130,10 +130,8 @@ private struct ColumnNameField: View {
             .font(.headline)
             .textFieldStyle(.plain)
             .focused($isFocused)
-            .onAppear {
-                name = column.name
-                isFocused = true
-            }
+            .onAppear { name = column.name }
+            .focusOnAppear($isFocused)
             .onSubmit(finish)
             .onChange(of: isFocused) { _, isFocused in
                 if !isFocused { finish() }
@@ -166,7 +164,7 @@ private struct NewCardField: View {
             .textFieldStyle(.plain)
             .cardBackground()
             .focused($isFocused)
-            .onAppear { isFocused = true }
+            .focusOnAppear($isFocused)
             .onSubmit {
                 if add() { isFocused = true } else { close() }
             }
@@ -195,5 +193,16 @@ private struct NewCardField: View {
 
     private func close() {
         if presentation.composingColumn == columnID { presentation.composingColumn = nil }
+    }
+}
+
+private extension View {
+    func focusOnAppear(_ isFocused: FocusState<Bool>.Binding) -> some View {
+        onAppear { isFocused.wrappedValue = true }
+            // On macOS the field can't take the focus until it is in the window.
+            .task {
+                try? await Task.sleep(for: .milliseconds(50))
+                if !Task.isCancelled { isFocused.wrappedValue = true }
+            }
     }
 }

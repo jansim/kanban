@@ -80,12 +80,10 @@ struct CardEditor: View {
 
             Section {
                 HStack {
-                    Button("Archive", systemImage: "archivebox") {
-                        dismiss()
-                        withAnimation { store.archiveCard(id) }
-                    }
-                    .accessibilityIdentifier("archive-card")
+                    #if os(macOS)
+                    archiveButton
                     Spacer()
+                    #endif
                     Button("Delete", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
                         .foregroundStyle(.red)
                         .confirmationDialog("Delete this card?", isPresented: $isConfirmingDelete,
@@ -107,9 +105,23 @@ struct CardEditor: View {
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
         #endif
-        .toolbar { doneButton }
+        .toolbar {
+            doneButton
+            #if os(iOS)
+            // Always in reach, however long the list of to-dos.
+            ToolbarItem(placement: .topBarLeading) { archiveButton }
+            #endif
+        }
         // A to-do that was typed but not submitted shouldn't get lost.
         .onDisappear { addTodo() }
+    }
+
+    private var archiveButton: some View {
+        Button("Archive", systemImage: "archivebox") {
+            dismiss()
+            withAnimation { store.archiveCard(id) }
+        }
+        .accessibilityIdentifier("archive-card")
     }
 
     private var doneButton: some ToolbarContent {
