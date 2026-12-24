@@ -84,6 +84,7 @@ struct CardEditor: View {
                         dismiss()
                         withAnimation { store.archiveCard(id) }
                     }
+                    .accessibilityIdentifier("archive-card")
                     Spacer()
                     Button("Delete", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
                         .foregroundStyle(.red)

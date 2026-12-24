@@ -47,7 +47,7 @@ final class KanbanUITests: XCTestCase {
         app.scrollViews.firstMatch.swipeRight()
         #endif
         press(card("Plan the trip", in: app))
-        press(app.buttons["Archive"].allElementsBoundByIndex.last!)
+        press(app.buttons["archive-card"])
         XCTAssert(card("Plan the trip", in: app).waitForNonExistence(timeout: 10))
         press(app.buttons["Archive"].firstMatch)
         XCTAssert(app.buttons["Restore"].waitForExistence(timeout: 10))
