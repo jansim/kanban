@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    # Same-repo branches already run on push; only fork PRs need this event.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version && xcodebuild -version
+      - name: Tests
+        run: swift test --package-path KanbanCore
+
+  # Builds the app for each platform and walks through it once.
+  app:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [macOS, iOS]
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      # Whichever iPhone this Xcode comes with.
+      - name: Destination
+        id: destination
+        run: |
+          if [ "${{ matrix.platform }}" = macOS ]; then
+            echo "value=platform=macOS" >> "$GITHUB_OUTPUT"
+          else
+            id=$(xcrun simctl list devices available --json |
+              jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+            xcrun simctl boot "$id"
+            echo "value=platform=iOS Simulator,id=$id" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        run: |
+          xcodebuild build-for-testing -project Kanban.xcodeproj -scheme Kanban -derivedDataPath build/derived \
+            -destination "${{ steps.destination.outputs.value }}" -quiet
+
+      - name: UI test
+        run: |
+          xcodebuild test-without-building -project Kanban.xcodeproj -scheme Kanban -derivedDataPath build/derived \
+            -destination "${{ steps.destination.outputs.value }}" -resultBundlePath build/result.xcresult
+
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/screenshots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.platform }}
+          path: build/screenshots
