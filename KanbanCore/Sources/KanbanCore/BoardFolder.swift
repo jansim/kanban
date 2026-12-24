@@ -15,6 +15,8 @@ actor BoardFolder {
         var pending = 0
         /// Files that aren't valid columns or cards.
         var unreadable = 0
+
+        var isEmpty: Bool { ids.isEmpty && columns.isEmpty && cards.isEmpty && unreadable == 0 }
     }
 
     struct Changes: Sendable {
@@ -63,14 +65,12 @@ actor BoardFolder {
         return names.allSatisfy { $0.hasPrefix(".") && !$0.hasSuffix(".icloud") } ? nil : "Kanban"
     }
 
-    /// Creates the folder. Returns whether there was no board in it before.
-    func create() throws -> Bool {
-        let columns = url.appendingPathComponent(Column.directory)
-        let isNew = !FileManager.default.fileExists(atPath: columns.path)
-        for directory in [columns, url.appendingPathComponent(Card.directory)] {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    /// Creates the folder, unless it exists.
+    func create() throws {
+        for directory in [Column.directory, Card.directory] {
+            try FileManager.default.createDirectory(at: url.appendingPathComponent(directory),
+                                                    withIntermediateDirectories: true)
         }
-        return isNew
     }
 
     // MARK: Reading
@@ -200,7 +200,7 @@ actor BoardFolder {
 
     func apply(_ changes: Changes) throws {
         guard FileManager.default.fileExists(atPath: url.path) else { throw Failure.missing(url) }
-        _ = try create()
+        try create()
         // Columns first, so that other devices rarely see a card before its column.
         for column in changes.columns { try write(column) }
         for card in changes.cards { try write(card) }

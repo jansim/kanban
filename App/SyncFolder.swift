@@ -19,9 +19,9 @@ enum SyncFolder {
         !isTesting && UserDefaults.standard.data(forKey: bookmarkKey) != nil
     }
 
-    /// Call while the folder can be accessed.
-    static func save(_ picked: URL, subfolder: String?) throws {
-        UserDefaults.standard.set(try picked.bookmarkData(), forKey: bookmarkKey)
+    /// - Parameter bookmark: of the folder that was picked, made while it could be accessed.
+    static func save(_ bookmark: Data, subfolder: String?) {
+        UserDefaults.standard.set(bookmark, forKey: bookmarkKey)
         UserDefaults.standard.set(subfolder, forKey: subfolderKey)
     }
 
@@ -34,7 +34,7 @@ enum SyncFolder {
         let picked = try URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &isStale)
         _ = picked.startAccessingSecurityScopedResource()
         let subfolder = UserDefaults.standard.string(forKey: subfolderKey)
-        if isStale { try? save(picked, subfolder: subfolder) }
+        if isStale, let bookmark = try? picked.bookmarkData() { save(bookmark, subfolder: subfolder) }
         return subfolder.map { picked.appendingPathComponent($0, isDirectory: true) } ?? picked
     }
 

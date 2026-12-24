@@ -224,6 +224,13 @@ final class BoardStoreTests {
         await other.openSynced(cloud)
         #expect(other.phase != .ready)
         #expect(!FileManager.default.fileExists(atPath: cloud.path))
+
+        // Giving up on the folder starts over with a usable board.
+        let again = BoardStore(localURL: root.appendingPathComponent("a"))
+        await again.openSynced(cloud)
+        await again.disconnect()
+        #expect(again.phase == .ready)
+        #expect(again.columns.count == 3)
     }
 
     @Test func duplicatesFromICloudAreMerged() async throws {

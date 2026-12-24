@@ -45,7 +45,7 @@ public final class BoardStore {
 
     // MARK: Opening
 
-    /// Opens the board on this device, creating it the first time.
+    /// Opens the board on this device, starting a new one if there is none.
     public func openLocal() async {
         await enqueue { await self.openLocalBoard() }
     }
@@ -53,8 +53,13 @@ public final class BoardStore {
     private func openLocalBoard() async {
         let folder = BoardFolder(url: localURL)
         do {
-            if try await folder.create() { try await folder.apply(.init(columns: Column.defaults)) }
-            use(folder, try await folder.load(), isSynced: false)
+            try await folder.create()
+            var snapshot = try await folder.load()
+            if snapshot.isEmpty {
+                try await folder.apply(.init(columns: Column.defaults))
+                snapshot = try await folder.load()
+            }
+            use(folder, snapshot, isSynced: false)
         } catch {
             phase = .unavailable(error.localizedDescription)
         }
@@ -94,9 +99,9 @@ public final class BoardStore {
         guard url.standardizedFileURL != folder?.url.standardizedFileURL else { return }
         try await writeChanges()
         let target = BoardFolder(url: url)
-        _ = try await target.create()
+        try await target.create()
         let existing = try await target.load()
-        let isNew = existing.ids.isEmpty && existing.columns.isEmpty
+        let isNew = existing.isEmpty
 
         let local = syncFolder == nil && phase == .ready ? folder : nil
         let localRevision = revision
@@ -130,7 +135,7 @@ public final class BoardStore {
             do {
                 try await self.writeChanges()
                 let local = BoardFolder(url: self.localURL)
-                _ = try await local.create()
+                try await local.create()
                 let old = try await local.load().ids
                 let columnIDs = Set(self.columns.map(\.id)), cardIDs = Set(self.cards.map(\.id))
                 try await local.apply(.init(columns: self.columns, cards: self.cards,

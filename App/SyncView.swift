@@ -5,6 +5,7 @@ import SwiftUI
 struct SyncView: View {
     @Environment(BoardStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var isSynced = SyncFolder.isSet
     @State private var isPicking = false
     @State private var isConnecting = false
     @State private var failure: String?
@@ -13,7 +14,7 @@ struct SyncView: View {
         NavigationStack {
             Form {
                 Section {
-                    if SyncFolder.isSet {
+                    if isSynced {
                         LabeledContent("Folder", value: store.syncFolder?.lastPathComponent ?? "Unavailable")
                         status
                         Button("Open Another Folder…") { isPicking = true }
@@ -21,7 +22,9 @@ struct SyncView: View {
                             Task {
                                 await store.disconnect()
                                 // Still set if the copy failed, so that the synced board stays open.
-                                if store.syncFolder == nil { SyncFolder.forget() }
+                                guard store.syncFolder == nil else { return }
+                                SyncFolder.forget()
+                                isSynced = false
                             }
                         }
                     } else {
@@ -29,7 +32,7 @@ struct SyncView: View {
                         Button("Choose a Folder in iCloud Drive…") { isPicking = true }
                     }
                 } footer: {
-                    Text(SyncFolder.isSet
+                    Text(isSynced
                          ? "If you stop syncing, the board stays in iCloud Drive and a copy is kept on this device."
                          : "Choose the same folder on all your devices to have the same board everywhere. "
                             + "Cards you already have here are moved to it.")
@@ -83,14 +86,13 @@ struct SyncView: View {
         // Stays accessible while the board is open, i.e. until the app quits.
         let isScoped = url.startAccessingSecurityScopedResource()
         do {
-            let subfolder = try await store.connect(to: url)
-            try SyncFolder.save(url, subfolder: subfolder)
+            // First, so that nothing is moved to a folder that can't be opened again.
+            let bookmark = try url.bookmarkData()
+            SyncFolder.save(bookmark, subfolder: try await store.connect(to: url))
+            isSynced = true
         } catch {
             failure = error.localizedDescription
-            // Unless the board was opened and only remembering it failed.
-            if isScoped, store.syncFolder?.path.hasPrefix(url.path) != true {
-                url.stopAccessingSecurityScopedResource()
-            }
+            if isScoped { url.stopAccessingSecurityScopedResource() }
         }
     }
 }
